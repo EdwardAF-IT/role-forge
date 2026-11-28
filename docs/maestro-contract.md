@@ -201,6 +201,28 @@ Acceptance for this round:
 - `route --json --paths web/src/App.tsx` in a C# repo returns the JavaScript recipe; a path matching no language
   falls back to repo detection; tested through the CLI.
 
+## 7. Follow-ups from wiring Maestro to the export (2026-10-08, round 3)
+
+Maestro now resolves every builder's and reviewer's role from the export (Maestro row #6627). Two things surfaced:
+
+1. **The export is not byte-stable.** The hash is stable, but a guideline's primary `id` and the order of its
+   `aliases` vary between runs of the same recipe (seen on `review-csharp`). Maestro commits a snapshot of each
+   recipe, so every regenerate churns the committed JSON and its staleness check can only compare hashes. Make the
+   export deterministic: a fixed rule for which id is primary when the merge dedups shared wording (e.g. the id from
+   the first role in compose order), aliases sorted, and every list in a stable order.
+
+2. **A compact rendering for reviewers.** A full C# role renders at about 20 KB. Maestro's reviewer prompt has room
+   for about 4,000 characters of role text, so the class-design rules (CD-4 to CD-7) are cut off. Add a compact form,
+   e.g. `recipe <name> --format json --compact` or a `checklist` format: one line per guideline (`<id> <text>`),
+   verification checks, and the limits, with long examples and tool lists left out. Maestro renders that for the
+   reviewer and keeps the full form for builders.
+
+Acceptance for this round:
+
+- Two consecutive `recipe <name> --format json` runs produce identical bytes for every recipe, tested through the CLI.
+- The compact form of `review-csharp` is under 4,000 characters and contains every guideline id, including CD-1 to
+  CD-7, and the limits.
+
 ---
 
 ## Acceptance criteria
